@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock SII — composants et commandes</title>
+<style>
+:root{--fond:#f4f5f7;--carte:#fff;--texte:#1c2330;--doux:#667085;--trait:#e2e5ea;--accent:#0b6bcb;--ok:#1a7f4b;--alerte:#c2410c;--rouge:#b42318;--r:10px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+dialog input:not([type=checkbox]),dialog select{width:100%;min-width:0}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte)}
+header{position:sticky;top:0;z-index:5;background:var(--carte);border-bottom:1px solid var(--trait)}
+.barre{max-width:1200px;margin:auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0 auto 0 0}
+h1 small{font-weight:400;color:var(--doux);font-size:13px;margin-left:6px}
+select,input,textarea,button{font:inherit}
+select,input[type=text],input[type=number],input[type=search],input[type=url],textarea{border:1px solid var(--trait);border-radius:8px;padding:7px 10px;background:#fff;color:inherit}
+button{border:1px solid var(--trait);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer}
+button.principal{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+nav{max-width:1200px;margin:auto;padding:0 16px;display:flex;gap:4px}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 12px;background:none;color:var(--doux)}
+nav button.actif{color:var(--texte);border-color:var(--accent);font-weight:600}
+nav .pastille{background:var(--alerte);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
+main{max-width:1200px;margin:auto;padding:16px}
+.outils{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.outils input[type=search]{flex:1;min-width:220px}
+.cases{display:flex;gap:6px;flex-wrap:wrap}
+.cases label{display:inline-flex;gap:5px;align-items:center;background:var(--carte);border:1px solid var(--trait);border-radius:20px;padding:4px 10px;cursor:pointer;font-size:14px;user-select:none}
+.cases label:has(input:checked){border-color:var(--accent);background:#e8f1fb}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.comp{background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:6px}
+.comp.bas{border-color:#f3b38a}
+.comp .img{height:110px;display:flex;align-items:center;justify-content:center;background:#fafbfc;border-radius:8px;overflow:hidden}
+.comp .img img{max-height:110px;max-width:100%;object-fit:contain}
+.comp .img span{color:#b0b7c3;font-size:13px}
+.comp h3{font-size:15px;margin:2px 0 0;line-height:1.3}
+.meta{color:var(--doux);font-size:13px}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}
+.badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;background:#e9f6ef;color:var(--ok)}
+.badge.bas{background:#fdeee4;color:var(--alerte)}
+.badge.vide{background:#fde8e8;color:var(--rouge)}
+.badge.cmd{background:#e8f1fb;color:var(--accent);font-weight:500}
+table{width:100%;border-collapse:collapse;background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--trait);font-size:14px;vertical-align:top}
+th{background:#f8f9fb;font-weight:600;color:var(--doux);font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap}
+.statut{font-size:12px;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.s-preparation{background:#f1f2f4;color:var(--doux)}.s-a_passer{background:#fff4dc;color:#8a5a00}.s-passee{background:#e8f1fb;color:var(--accent)}.s-recue{background:#e9f6ef;color:var(--ok)}
+.deux{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}
+@media(max-width:850px){.deux{grid-template-columns:1fr}}
+h2{font-size:16px;margin:4px 0 10px}
+.vide-msg{color:var(--doux);padding:30px;text-align:center}
+dialog{border:0;border-radius:14px;padding:0;width:min(460px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,25,35,.45)}
+dialog form{padding:18px;display:grid;gap:10px}
+dialog h3{margin:0;font-size:17px}
+dialog label.champ{display:grid;gap:4px;font-size:13px;color:var(--doux)}
+.rang{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2330;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+#toast.err{background:var(--rouge)}
+.chargement{color:var(--doux);padding:40px;text-align:center}
+#reglage{max-width:560px;margin:40px auto;background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);padding:20px;display:grid;gap:10px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div class="barre">
+    <h1>Stock SII <small id="sousTitre">composants du labo et commandes</small></h1>
+    <label>Je suis
+      <select id="demandeur"><option value="">— choisir —</option></select>
+    </label>
+    <button id="rafraichir" title="Recharger depuis Notion et le Sheets">↻ Actualiser</button>
+  </div>
+  <nav>
+    <button data-onglet="stock" class="actif">Stock</button>
+    <button data-onglet="alertes">Stock bas <span class="pastille" id="nbAlertes" hidden></span></button>
+    <button data-onglet="commandes">Commandes en cours</button>
+  </nav>
+</header>
+
+<main>
+  <div id="reglage" hidden>
+    <h2>Première utilisation</h2>
+    <p>Colle l'adresse de l'application web Apps Script (elle se termine par <code>/exec</code>).</p>
+    <input id="urlApi" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+    <div class="actions"><button class="principal" id="enregistrerUrl">Enregistrer</button></div>
+  </div>
+
+  <section id="vue-stock" hidden>
+    <div class="outils">
+      <input type="search" id="recherche" placeholder="Chercher un composant, une référence, un fournisseur… (touche /)">
+      <div class="cases" id="filtresCat"></div>
+    </div>
+    <div class="grille" id="grilleStock"></div>
+  </section>
+
+  <section id="vue-alertes" hidden>
+    <p class="meta">Composants dont le stock est inférieur ou égal au seuil mini (colonne « Seuil mini » dans Notion).</p>
+    <div class="grille" id="grilleAlertes"></div>
+  </section>
+
+  <section id="vue-commandes" hidden>
+    <div class="outils">
+      <div class="meta" id="infoOnglet"></div>
+      <button class="principal" id="horsBase" style="margin-left:auto">+ Article hors base</button>
+    </div>
+    <div class="deux">
+      <div><table><thead><tr><th>Désignation</th><th>Fournisseur</th><th class="n">Qté</th><th class="n">Total HT</th><th>Demandeur</th><th>Statut</th></tr></thead><tbody id="corpsCommandes"></tbody></table></div>
+      <div><h2>Total HT par fournisseur</h2><table><thead><tr><th>Fournisseur</th><th class="n">Lignes</th><th class="n">Total HT</th></tr></thead><tbody id="corpsTotaux"></tbody></table></div>
+    </div>
+  </section>
+
+  <div class="chargement" id="chargement">Chargement du stock…</div>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="formCmd">
+    <h3 id="dlgTitre">Commander</h3>
+    <div class="meta" id="dlgInfo"></div>
+    <div id="champsLibres" style="display:grid;gap:10px">
+      <label class="champ">Désignation<input type="text" id="fDes"></label>
+      <div class="rang">
+        <label class="champ">Fournisseur<select id="fFour"></select></label>
+        <label class="champ">Référence<input type="text" id="fRef"></label>
+      </div>
+      <label class="champ">Lien produit<input type="url" id="fLien" placeholder="https://"></label>
+    </div>
+    <div class="rang">
+      <label class="champ">Quantité<input type="number" id="fQte" min="1" step="1" value="1" required></label>
+      <label class="champ">Unité<select id="fUnite"></select></label>
+    </div>
+    <div class="rang">
+      <label class="champ">Prix unitaire HT (€)<input type="number" id="fPu" min="0" step="0.01"></label>
+      <label class="champ">Motif<input type="text" id="fMotif" placeholder="projet 70 h SIN, TP…"></label>
+    </div>
+    <div class="cases"><label><input type="checkbox" id="fAPasser" checked> Prête à passer (sinon « en préparation »)</label></div>
+    <div class="actions">
+      <button value="annuler" formnovalidate>Annuler</button>
+      <button class="principal" id="btnValider" value="ok">Ajouter au fichier de commandes</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const CLE_URL = 'stockSII.api', CLE_NOM = 'stockSII.demandeur', CLE_CAT = 'stockSII.categories';
+const $ = s => document.querySelector(s);
+const etat = { stock: [], lignes: [], enCours: {}, onglet: '', demandeurs: [], fournisseurs: [], unites: [], vue: 'stock', cible: null };
+const euro = n => n == null || n === '' ? '—' : Number(n).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sans = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+let api = '';
+try { api = localStorage.getItem(CLE_URL) || ''; } catch (e) {}
+
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : '');
+  clearTimeout(t._t); t._t = setTimeout(() => t.className = '', err ? 6000 : 3500);
+}
+function memo(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lu(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+async function appel(params) {
+  const r = await fetch(api + '?' + new URLSearchParams(params));
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.erreur || 'Erreur du script');
+  return d;
+}
+async function envoyer(corps) {
+  const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corps) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.erreur || 'Erreur du script');
+  return d;
+}
+
+async function charger() {
+  $('#chargement').hidden = false; $('#chargement').textContent = 'Chargement du stock…';
+  try {
+    const d = await appel({ action: 'init' });
+    Object.assign(etat, { stock: d.stock, lignes: d.lignes, enCours: d.enCours, onglet: d.onglet, demandeurs: d.demandeurs, fournisseurs: d.fournisseurs, unites: d.unites });
+    remplirListes(); afficher();
+    $('#chargement').hidden = true;
+  } catch (e) {
+    $('#chargement').textContent = 'Impossible de charger : ' + e.message;
+  }
+}
+async function rechargerCommandes() {
+  const d = await appel({ action: 'commandes' });
+  Object.assign(etat, { lignes: d.lignes, enCours: d.enCours, onglet: d.onglet });
+  afficher();
+}
+
+function remplirListes() {
+  const sel = $('#demandeur'), garde = lu(CLE_NOM) || '';
+  sel.innerHTML = '<option value="">— choisir —</option>' + etat.demandeurs.map(n => `<option>${esc(n)}</option>`).join('');
+  sel.value = etat.demandeurs.includes(garde) ? garde : '';
+  $('#fUnite').innerHTML = (etat.unites.length ? etat.unites : ['unité']).map(u => `<option>${esc(u)}</option>`).join('');
+  $('#fFour').innerHTML = etat.fournisseurs.map(f => `<option>${esc(f)}</option>`).join('');
+  const cats = [...new Set(etat.stock.map(c => c.categorie).filter(Boolean))].sort();
+  let coches = []; try { coches = JSON.parse(lu(CLE_CAT) || '[]'); } catch (e) {}
+  $('#filtresCat').innerHTML = cats.map(c => `<label><input type="checkbox" value="${esc(c)}" ${coches.includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')
+    + `<label><input type="checkbox" id="seulBas"> Stock bas seulement</label>`;
+  $('#sousTitre').textContent = `${etat.stock.length} composants · commandes dans « ${etat.onglet} »`;
+}
+
+function carte(c) {
+  const enCmd = etat.enCours[c.id] || 0;
+  const cls = c.stock <= 0 ? 'vide' : c.aCommander ? 'bas' : '';
+  return `<article class="comp ${c.aCommander ? 'bas' : ''}">
+    <div class="img">${c.image ? `<img loading="lazy" src="${esc(c.image)}" alt="">` : '<span>pas de photo</span>'}</div>
+    <h3>${esc(c.designation)}</h3>
+    <div class="meta">${esc(c.fournisseur || 'fournisseur ?')}${c.ref ? ' · réf. ' + esc(c.ref) : ''} · ${euro(c.prix)}</div>
+    <div><span class="badge ${cls}">Stock : ${c.stock}${c.seuil != null ? ' / seuil ' + c.seuil : ''}</span>
+      ${enCmd ? `<span class="badge cmd">${enCmd} en commande</span>` : ''}</div>
+    <div class="ligne">
+      <span class="meta">${c.fiche ? `<a href="${esc(c.fiche)}" target="_blank" rel="noopener">fiche</a> · ` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">Notion</a></span>
+      <button class="principal" data-cmd="${c.id}">Commander</button>
+    </div>
+  </article>`;
+}
+
+function afficher() {
+  // pastille alertes
+  const alertes = etat.stock.filter(c => c.aCommander);
+  $('#nbAlertes').hidden = !alertes.length; $('#nbAlertes').textContent = alertes.length;
+
+  // stock filtré
+  const q = sans($('#recherche').value).split(/\s+/).filter(Boolean);
+  const cats = [...document.querySelectorAll('#filtresCat input[value]:checked')].map(i => i.value);
+  const bas = $('#seulBas')?.checked;
+  const liste = etat.stock.filter(c => {
+    if (cats.length && !cats.includes(c.categorie)) return false;
+    if (bas && !c.aCommander) return false;
+    const h = sans([c.designation, c.ref, c.fournisseur, c.categorie].join(' '));
+    return q.every(m => h.includes(m));
+  });
+  $('#grilleStock').innerHTML = liste.length ? liste.map(carte).join('') : '<div class="vide-msg">Aucun composant ne correspond.</div>';
+  $('#grilleAlertes').innerHTML = alertes.length ? alertes.map(carte).join('') : '<div class="vide-msg">Aucun composant sous son seuil. Renseigne la colonne « Seuil mini » dans Notion pour activer les alertes.</div>';
+
+  // commandes
+  const noms = { preparation: 'en préparation', a_passer: 'à passer', passee: 'passée', recue: 'reçue' };
+  $('#infoOnglet').textContent = `Onglet « ${etat.onglet} » — ${etat.lignes.length} ligne(s)`;
+  $('#corpsCommandes').innerHTML = etat.lignes.length ? etat.lignes.map(l => `<tr>
+      <td>${esc(l.designation)}${l.ref ? `<div class="meta">réf. ${esc(l.ref)}</div>` : ''}${l.motif ? `<div class="meta">${esc(l.motif)}</div>` : ''}</td>
+      <td>${esc(l.fournisseur)}</td><td class="n">${l.qte} ${esc(l.unite)}</td><td class="n">${l.pu ? euro(l.totalHT) : '—'}</td>
+      <td>${esc(l.demandeur)}</td><td><span class="statut s-${l.statut}">${noms[l.statut]}</span></td></tr>`).join('')
+    : '<tr><td colspan="6" class="vide-msg">Aucune commande dans cet onglet.</td></tr>';
+  const tot = {};
+  etat.lignes.forEach(l => { const f = l.fournisseur || '(sans fournisseur)'; tot[f] = tot[f] || { n: 0, ht: 0 }; tot[f].n++; tot[f].ht += l.totalHT; });
+  const fs = Object.keys(tot).sort((a, b) => tot[b].ht - tot[a].ht);
+  const general = fs.reduce((s, f) => s + tot[f].ht, 0);
+  $('#corpsTotaux').innerHTML = fs.map(f => `<tr><td>${esc(f)}</td><td class="n">${tot[f].n}</td><td class="n">${euro(tot[f].ht)}</td></tr>`).join('')
+    + `<tr><th>Total</th><th class="n">${etat.lignes.length}</th><th class="n">${euro(general)}</th></tr>`;
+
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'vue-' + etat.vue);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === etat.vue));
+}
+
+function ouvrir(c) {
+  if (!$('#demandeur').value) { toast('Choisis d\'abord ton nom en haut de la page', true); $('#demandeur').focus(); return; }
+  etat.cible = c;
+  $('#champsLibres').style.display = c ? 'none' : 'grid';
+  $('#dlgTitre').textContent = c ? 'Commander : ' + c.designation : 'Article hors base';
+  const enCmd = c ? etat.enCours[c.id] || 0 : 0;
+  $('#dlgInfo').textContent = c ? `Stock ${c.stock}${enCmd ? ` · déjà ${enCmd} en commande` : ''} · ${c.fournisseur || ''}${c.ref ? ' réf. ' + c.ref : ''}` : 'Composant absent de la base Notion (le stock ne sera pas mis à jour à la réception).';
+  $('#fQte').value = c && c.seuil != null ? Math.max(1, c.seuil * 2 - c.stock) : 1;
+  $('#fPu').value = c && c.prix != null ? c.prix : '';
+  $('#fMotif').value = ''; $('#fDes').value = ''; $('#fRef').value = ''; $('#fLien').value = '';
+  $('#fUnite').value = 'unité';
+  $('#dlg').showModal();
+  setTimeout(() => (c ? $('#fQte') : $('#fDes')).focus(), 50);
+}
+
+$('#formCmd').addEventListener('submit', async ev => {
+  if (ev.submitter?.value !== 'ok') return;
+  ev.preventDefault();
+  const c = etat.cible;
+  const corps = {
+    action: 'commander', demandeur: $('#demandeur').value,
+    qte: Number($('#fQte').value), unite: $('#fUnite').value, pu: $('#fPu').value,
+    motif: $('#fMotif').value.trim(), aPasser: $('#fAPasser').checked,
+    designation: c ? c.designation : $('#fDes').value.trim(),
+    fournisseur: c ? c.fournisseur : $('#fFour').value,
+    ref: c ? c.ref : $('#fRef').value.trim(),
+    lien: c ? c.fiche : $('#fLien').value.trim(),
+    notionId: c ? c.id : ''
+  };
+  if (!corps.designation) { toast('Indique la désignation', true); return; }
+  if (!(corps.qte > 0)) { toast('Quantité invalide', true); return; }
+  const b = $('#btnValider'); b.disabled = true; b.textContent = 'Envoi…';
+  try {
+    const d = await envoyer(corps);
+    $('#dlg').close();
+    toast(`Ajouté : ${corps.qte} × ${corps.designation} (ligne ${d.ligne}, ${d.onglet})`);
+    rechargerCommandes().catch(() => {});
+  } catch (e) { toast('Échec : ' + e.message, true); }
+  finally { b.disabled = false; b.textContent = 'Ajouter au fichier de commandes'; }
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]');
+  if (b) ouvrir(etat.stock.find(c => c.id === b.dataset.cmd));
+  const o = e.target.closest('nav button');
+  if (o) { etat.vue = o.dataset.onglet; afficher(); }
+});
+$('#horsBase').onclick = () => ouvrir(null);
+$('#recherche').oninput = afficher;
+$('#filtresCat').onchange = () => { memo(CLE_CAT, JSON.stringify([...document.querySelectorAll('#filtresCat input[value]:checked')].map(i => i.value))); afficher(); };
+$('#demandeur').onchange = e => memo(CLE_NOM, e.target.value);
+$('#rafraichir').onclick = charger;
+document.addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); etat.vue = 'stock'; afficher(); $('#recherche').focus(); } });
+$('#enregistrerUrl').onclick = () => {
+  const u = $('#urlApi').value.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) { toast('Adresse Apps Script attendue', true); return; }
+  memo(CLE_URL, u); api = u; $('#reglage').hidden = true; charger();
+};
+// ?api=… dans l'adresse : enregistre l'URL (pratique pour partager aux collègues)
+const pAPI = new URLSearchParams(location.search).get('api');
+if (pAPI) { api = pAPI; memo(CLE_URL, pAPI); history.replaceState(null, '', location.pathname); }
+if (api) charger(); else { $('#reglage').hidden = false; $('#chargement').hidden = true; }
+</script>
+</body>
+</html>
