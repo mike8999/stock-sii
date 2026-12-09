@@ -176,7 +176,10 @@ function commander_(d) {
 
     const listeF = optionsValidation_(f.getRange(PREMIERE_LIGNE, C.fournisseur));
     f.getRange(ligne, C.fournisseur).setValue(fournisseurSheet_(d.fournisseur, listeF));
-    if (d.lien) f.getRange(ligne, C.lien).setFormula('=HYPERLINK("' + String(d.lien).replace(/"/g, '') + '","lien")');
+    if (d.lien) { // lien cliquable sans formule (évite #ERROR! en paramètres régionaux français)
+      f.getRange(ligne, C.lien).setRichTextValue(SpreadsheetApp.newRichTextValue()
+        .setText('lien').setLinkUrl(String(d.lien)).build());
+    }
     f.getRange(ligne, C.ref).setValue(d.ref || '');
     f.getRange(ligne, C.qte).setValue(qte);
     f.getRange(ligne, C.unite).setValue(d.unite || 'unité');
