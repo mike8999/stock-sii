@@ -5,6 +5,7 @@
  * Propriété du script à créer (Paramètres du projet → Propriétés du script) :
  *   NOTION_TOKEN = secret de l'intégration Notion (ntn_…)
  *   PIN          = code commun de l'équipe (facultatif : sans lui, pas de contrôle)
+ *   PIN_PORTAIL  = code professeur du portail mike8999.github.io/portail (réglages partagés)
  * Puis exécuter une fois installer() et déployer en application web
  * (Exécuter en tant que : moi — Accès : tout le monde).
  */
@@ -26,6 +27,7 @@ const C = {
 function doGet(e) {
   const action = (e.parameter.action || 'init');
   try {
+    if (action === 'portail') return json_({ ok: true, reglages: lirePortail_() }); // lecture publique
     verifierPin_(e.parameter.pin);
     if (action === 'init') return json_({ ok: true, ...init_() });
     if (action === 'stock') return json_({ ok: true, stock: lireStock_() });
@@ -39,6 +41,7 @@ function doGet(e) {
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
+    if (d.action === 'portail') { ecrirePortail_(d.pin, d.reglages); return json_({ ok: true }); }
     verifierPin_(d.pin);
     if (d.action === 'commander') return json_({ ok: true, ...commander_(d) });
     return json_({ ok: false, erreur: 'Action inconnue' });
@@ -301,6 +304,42 @@ function ajusterStock_(id, delta) {
   const nouveau = Math.max(0, actuel + delta);
   notion_('pages/' + id, 'patch', { properties: { 'Quantité en stock': { number: nouveau } } });
   return nouveau;
+}
+
+/* ---------------- Portail : réglages partagés (rubriques, masquages, ajouts) ---------------- */
+
+const PORTAIL_MORCEAU = 8000; // une propriété de script = 9 Ko maximum
+
+function lirePortail_() {
+  const p = PropertiesService.getScriptProperties();
+  const n = Number(p.getProperty('PORTAIL_N') || 0);
+  if (!n) return null;
+  let txt = '';
+  for (let i = 0; i < n; i++) txt += p.getProperty('PORTAIL_' + i) || '';
+  try { return JSON.parse(txt); } catch (e) { return null; }
+}
+
+function ecrirePortail_(pin, reglages) {
+  const p = PropertiesService.getScriptProperties();
+  const attendu = p.getProperty('PIN_PORTAIL');
+  if (!attendu) throw new Error('PIN_PORTAIL non configuré dans le script');
+  if (String(pin || '').trim() !== String(attendu).trim()) throw new Error('Code professeur incorrect');
+  if (!reglages || typeof reglages !== 'object') throw new Error('Réglages manquants');
+  const txt = JSON.stringify(reglages);
+  if (txt.length > 400000) throw new Error('Réglages trop volumineux');
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(20000);
+  try {
+    const ancien = Number(p.getProperty('PORTAIL_N') || 0);
+    const morceaux = {};
+    let n = 0;
+    for (let i = 0; i < txt.length; i += PORTAIL_MORCEAU) morceaux['PORTAIL_' + (n++)] = txt.slice(i, i + PORTAIL_MORCEAU);
+    morceaux.PORTAIL_N = String(n);
+    p.setProperties(morceaux);
+    for (let i = n; i < ancien; i++) p.deleteProperty('PORTAIL_' + i);
+  } finally {
+    verrou.releaseLock();
+  }
 }
 
 /* ---------------- Installation ---------------- */
