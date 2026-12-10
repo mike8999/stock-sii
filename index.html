@@ -220,7 +220,7 @@ function carte(c) {
     <div><span class="badge ${cls}">Stock : ${c.stock}${c.seuil != null ? ' / seuil ' + c.seuil : ''}</span>
       ${enCmd ? `<span class="badge cmd">${enCmd} en commande</span>` : ''}</div>
     <div class="ligne">
-      <span class="meta">${c.fiche ? `<a href="${esc(c.fiche)}" target="_blank" rel="noopener">fiche</a> · ` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">Notion</a></span>
+      <span class="meta">${c.fiche ? `<a href="${esc(c.fiche)}" target="_blank" rel="noopener">fiche produit</a>` : ''}</span>
       <button class="principal" data-cmd="${c.id}">Commander</button>
     </div>
   </article>`;
