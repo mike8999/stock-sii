@@ -19,7 +19,8 @@ Adresse : https://mike8999.github.io/stock-sii/
    *Paramètres du projet* → *Propriétés du script* → `NOTION_TOKEN` = le secret.
 3. Choisir la fonction `installer` → *Exécuter* → autoriser. Le journal doit afficher « Notion OK : … composants ».
 4. *Déployer* → *Nouveau déploiement* → type *Application web* → Exécuter en tant que **moi**, Accès **Tout le monde** → copier l'URL `/exec`.
-5. Ouvrir l'appli et coller l'URL. Pour les collègues : envoyer `https://mike8999.github.io/stock-sii/?api=URL_EXEC` (l'adresse est retenue).
+5. L'URL `/exec` est intégrée dans `index.html` (constante `API_DEFAUT`). Lien à donner aux collègues : https://mike8999.github.io/stock-sii/
+6. Code d'équipe : propriété du script `PIN` (demandé une fois par navigateur). Sans cette propriété, pas de contrôle.
 
 Après une modification du script : *Gérer les déploiements* → crayon → *Nouvelle version* (l'URL ne change pas).
 

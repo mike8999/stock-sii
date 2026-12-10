@@ -4,6 +4,7 @@
  *
  * Propriété du script à créer (Paramètres du projet → Propriétés du script) :
  *   NOTION_TOKEN = secret de l'intégration Notion (ntn_…)
+ *   PIN          = code commun de l'équipe (facultatif : sans lui, pas de contrôle)
  * Puis exécuter une fois installer() et déployer en application web
  * (Exécuter en tant que : moi — Accès : tout le monde).
  */
@@ -25,6 +26,7 @@ const C = {
 function doGet(e) {
   const action = (e.parameter.action || 'init');
   try {
+    verifierPin_(e.parameter.pin);
     if (action === 'init') return json_({ ok: true, ...init_() });
     if (action === 'stock') return json_({ ok: true, stock: lireStock_() });
     if (action === 'commandes') return json_({ ok: true, ...lireCommandes_() });
@@ -37,11 +39,17 @@ function doGet(e) {
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
+    verifierPin_(d.pin);
     if (d.action === 'commander') return json_({ ok: true, ...commander_(d) });
     return json_({ ok: false, erreur: 'Action inconnue' });
   } catch (err) {
     return json_({ ok: false, erreur: String(err.message || err) });
   }
+}
+
+function verifierPin_(pin) {
+  const attendu = PropertiesService.getScriptProperties().getProperty('PIN');
+  if (attendu && String(pin || '').trim() !== String(attendu).trim()) throw new Error('PIN incorrect');
 }
 
 function json_(obj) {

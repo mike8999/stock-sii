@@ -85,10 +85,11 @@ a{color:var(--accent)}
 
 <main>
   <div id="reglage" hidden>
-    <h2>Première utilisation</h2>
-    <p>Colle l'adresse de l'application web Apps Script (elle se termine par <code>/exec</code>).</p>
-    <input id="urlApi" type="url" placeholder="https://script.google.com/macros/s/…/exec">
-    <div class="actions"><button class="principal" id="enregistrerUrl">Enregistrer</button></div>
+    <h2>Code de l'équipe SII</h2>
+    <p>Tape le code commun (demandé une seule fois sur ce navigateur).</p>
+    <p class="meta" id="pinMsg" style="color:var(--rouge)"></p>
+    <input id="champPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Code">
+    <div class="actions"><button class="principal" id="validerPin">Valider</button></div>
   </div>
 
   <section id="vue-stock" hidden>
@@ -148,14 +149,15 @@ a{color:var(--accent)}
 <div id="toast"></div>
 
 <script>
-const CLE_URL = 'stockSII.api', CLE_NOM = 'stockSII.demandeur', CLE_CAT = 'stockSII.categories';
+const API_DEFAUT = 'https://script.google.com/macros/s/AKfycbzx8c-dSgQY9Zq0llKt_6DL9iBsSeobPk6TSed6bFC-gMx1GCPhCZfK_d2QBJC1WPEV/exec';
+const CLE_URL = 'stockSII.api', CLE_PIN = 'stockSII.pin', CLE_NOM = 'stockSII.demandeur', CLE_CAT = 'stockSII.categories';
 const $ = s => document.querySelector(s);
 const etat = { stock: [], lignes: [], enCours: {}, onglet: '', demandeurs: [], fournisseurs: [], unites: [], vue: 'stock', cible: null };
 const euro = n => n == null || n === '' ? '—' : Number(n).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sans = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-let api = '';
-try { api = localStorage.getItem(CLE_URL) || ''; } catch (e) {}
+let api = API_DEFAUT, pin = '';
+try { api = localStorage.getItem(CLE_URL) || API_DEFAUT; pin = localStorage.getItem(CLE_PIN) || ''; } catch (e) {}
 
 function toast(msg, err) {
   const t = $('#toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : '');
@@ -165,13 +167,13 @@ function memo(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function lu(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
 async function appel(params) {
-  const r = await fetch(api + '?' + new URLSearchParams(params));
+  const r = await fetch(api + '?' + new URLSearchParams({ ...params, pin }));
   const d = await r.json();
   if (!d.ok) throw new Error(d.erreur || 'Erreur du script');
   return d;
 }
 async function envoyer(corps) {
-  const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corps) });
+  const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...corps, pin }) });
   const d = await r.json();
   if (!d.ok) throw new Error(d.erreur || 'Erreur du script');
   return d;
@@ -185,6 +187,7 @@ async function charger() {
     remplirListes(); afficher();
     $('#chargement').hidden = true;
   } catch (e) {
+    if (/PIN/.test(e.message)) { demanderPin(pin ? 'Code incorrect, réessaie.' : ''); return; }
     $('#chargement').textContent = 'Impossible de charger : ' + e.message;
   }
 }
@@ -297,7 +300,10 @@ $('#formCmd').addEventListener('submit', async ev => {
     $('#dlg').close();
     toast(`Ajouté : ${corps.qte} × ${corps.designation} (ligne ${d.ligne}, ${d.onglet})`);
     rechargerCommandes().catch(() => {});
-  } catch (e) { toast('Échec : ' + e.message, true); }
+  } catch (e) {
+    if (/PIN/.test(e.message)) { $('#dlg').close(); demanderPin('Code incorrect, réessaie.'); }
+    else toast('Échec : ' + e.message, true);
+  }
   finally { b.disabled = false; b.textContent = 'Ajouter au fichier de commandes'; }
 });
 
@@ -313,15 +319,21 @@ $('#filtresCat').onchange = () => { memo(CLE_CAT, JSON.stringify([...document.qu
 $('#demandeur').onchange = e => memo(CLE_NOM, e.target.value);
 $('#rafraichir').onclick = charger;
 document.addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); etat.vue = 'stock'; afficher(); $('#recherche').focus(); } });
-$('#enregistrerUrl').onclick = () => {
-  const u = $('#urlApi').value.trim();
-  if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) { toast('Adresse Apps Script attendue', true); return; }
-  memo(CLE_URL, u); api = u; $('#reglage').hidden = true; charger();
+function demanderPin(msg) {
+  $('#chargement').hidden = true;
+  document.querySelectorAll('main > section').forEach(x => x.hidden = true);
+  $('#pinMsg').textContent = msg || ''; $('#champPin').value = '';
+  $('#reglage').hidden = false; $('#champPin').focus();
+}
+$('#validerPin').onclick = () => {
+  pin = $('#champPin').value.trim(); if (!pin) return;
+  memo(CLE_PIN, pin); $('#reglage').hidden = true; charger();
 };
+$('#champPin').onkeydown = e => { if (e.key === 'Enter') $('#validerPin').click(); };
 // ?api=… dans l'adresse : enregistre l'URL (pratique pour partager aux collègues)
 const pAPI = new URLSearchParams(location.search).get('api');
 if (pAPI) { api = pAPI; memo(CLE_URL, pAPI); history.replaceState(null, '', location.pathname); }
-if (api) charger(); else { $('#reglage').hidden = false; $('#chargement').hidden = true; }
+charger();
 </script>
 </body>
 </html>
